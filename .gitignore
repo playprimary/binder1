@@ -1,0 +1,13 @@
+# VNC credentials and settings
+.vnc/
+*.vnc
+
+# Python and Jupyter temporary files
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Logs and temporary files
+*.log
+*.tmp
+.DS_Store
