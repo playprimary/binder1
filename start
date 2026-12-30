@@ -1,0 +1,42 @@
+
+#!/usr/bin/env bash
+set -e
+
+export DISPLAY=:1
+export VNC_RESOLUTION="${VNC_RESOLUTION:-1440x768}"
+export VNC_PASSWORD="${VNC_PASSWORD:-binderdesktop}"
+
+mkdir -p "${HOME}/.vnc"
+mkdir -p /tmp/.X11-unix
+chmod 1777 /tmp/.X11-unix
+
+# Create the VNC password file.
+printf '%s\n' "$VNC_PASSWORD" | vncpasswd -f > "${HOME}/.vnc/passwd"
+chmod 600 "${HOME}/.vnc/passwd"
+
+# Start the virtual desktop.
+tigervncserver :1 \
+    -geometry "$VNC_RESOLUTION" \
+    -depth 24 \
+    -localhost yes \
+    -rfbport 5901 \
+    -SecurityTypes VncAuth \
+    -PasswordFile "${HOME}/.vnc/passwd" \
+    -fg &
+
+# Wait for the VNC server to become available.
+for i in $(seq 1 30); do
+    if xdpyinfo -display :1 >/dev/null 2>&1; then
+        break
+    fi
+    sleep 1
+done
+
+# Start the Fluxbox window manager.
+fluxbox -display :1 &
+
+# Start noVNC's web proxy.
+websockify \
+    --web=/usr/share/novnc \
+    6080 \
+    localhost:5901
