@@ -3,34 +3,42 @@ set -e
 
 export DISPLAY=:1
 export VNC_RESOLUTION="${VNC_RESOLUTION:-1440x768}"
-export VNC_PASSWORD="${VNC_PASSWORD:-desktop1}"
 
 mkdir -p "${HOME}/.vnc"
 mkdir -p /tmp/.X11-unix
 chmod 1777 /tmp/.X11-unix
 
-# Create the VNC password file.
-printf '%s\n' "$VNC_PASSWORD" | vncpasswd -f > "${HOME}/.vnc/passwd"
-chmod 600 "${HOME}/.vnc/passwd"
-
-# Start the virtual desktop in the background.
+# Start TigerVNC, accessible only inside the container.
+# External access is protected by Jupyter authentication.
 tigervncserver :1 \
     -geometry "$VNC_RESOLUTION" \
     -depth 24 \
     -localhost yes \
     -rfbport 5901 \
-    -SecurityTypes VncAuth \
-    -PasswordFile "${HOME}/.vnc/passwd"
+    -SecurityTypes None
 
-# Start the desktop window manager.
+# Start Fluxbox.
 fluxbox -display :1 >/tmp/fluxbox.log 2>&1 &
 
-# Start the noVNC web proxy in the background.
+# Wait for the X display to become available.
+for i in $(seq 1 30); do
+    if xdpyinfo -display :1 >/dev/null 2>&1; then
+        break
+    fi
+    sleep 1
+done
+
+if ! xdpyinfo -display :1 >/dev/null 2>&1; then
+    echo "ERROR: TigerVNC display :1 failed to start."
+    exit 1
+fi
+
+# Start noVNC's web proxy on localhost only.
 websockify \
     --web=/usr/share/novnc \
-    6080 \
+    127.0.0.1:6080 \
     localhost:5901 \
     >/tmp/websockify.log 2>&1 &
 
-# Start Binder's normal Jupyter process.
+# Start Binder's Jupyter process.
 exec "$@"
