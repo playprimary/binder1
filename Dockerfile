@@ -42,6 +42,8 @@ ENV LC_ALL=en_US.UTF-8
 # token-protected Binder URL, rather than exposing VNC directly.
 RUN python -m pip install --no-cache-dir jupyter-server-proxy
 
+COPY jupyter_server_config.py /etc/jupyter/jupyter_server_config.py
+
 # Binder runs the notebook as its designated non-root user.
 USER ${NB_UID}
 
