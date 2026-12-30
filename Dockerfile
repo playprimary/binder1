@@ -43,7 +43,11 @@ ENV LC_ALL=en_US.UTF-8
 RUN python -m pip install --no-cache-dir jupyter-server-proxy
 
 COPY jupyter_server_config.py /etc/jupyter/jupyter_server_config.py
+# Install and enable the Binder startup script.
+COPY start /usr/local/bin/binder-start
+RUN chmod +x /usr/local/bin/binder-start
 
+ENTRYPOINT ["tini", "-g", "--", "/usr/local/bin/binder-start"]
 # Binder runs the notebook as its designated non-root user.
 USER ${NB_UID}
 
